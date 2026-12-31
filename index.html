@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>《世說新語》每日修煉閱讀器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-paper: #f8f4eb;
+      --surface-scroll: #fffdf8;
+      --border-ancient: #dcd0ba;
+      --border-accent: #8c2d19;
+      --ink-main: #29241e;
+      --ink-muted: #6b5e4f;
+      --cinnabar: #9e2a2b;
+      --cinnabar-hover: #7c1f20;
+      --jade: #2d6a4f;
+      --amber-hl: #fef3c7;
+      --amber-border: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(#dfd5c2 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+      color: var(--ink-main);
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+    }
+    .font-classical {
+      font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "DFKai-SB", "BiauKai", Georgia, serif;
+    }
+    .scroll-card {
+      background-color: var(--surface-scroll);
+      border: 1px solid var(--border-ancient);
+      box-shadow: 0 4px 20px rgba(41, 36, 30, 0.06), inset 0 0 0 4px var(--surface-scroll), inset 0 0 0 5px #ebe2d0;
+    }
+    .vocab-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 6px;
+      margin: 0 2px;
+      border-radius: 5px;
+      background-color: var(--amber-hl);
+      border-bottom: 2px solid var(--amber-border);
+      color: #78350f;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      vertical-align: baseline;
+    }
+    .vocab-btn:hover {
+      background-color: #fde68a;
+      transform: translateY(-1px);
+    }
+    .vocab-btn.visited {
+      background-color: #e6f4ea;
+      border-bottom-color: var(--jade);
+      color: #1b4332;
+    }
+    .vocab-btn:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--cinnabar);
+      outline-offset: 2px;
+    }
+    .toast-enter {
+      animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-4 sm:px-6">
+
+  <!-- Toast 提示 -->
+  <div id="toast-box" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl shadow-lg bg-[#29241e] text-[#fffdf8] text-sm font-medium tracking-wide border border-[#8c2d19] whitespace-nowrap">
+    <span id="toast-text">✨ 已成功傳送加分！</span>
+  </div>
+
+  <div class="max-w-3xl mx-auto space-y-5">
+    <!-- 頂部狀態與書卷標題欄 -->
+    <header class="scroll-card rounded-2xl p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-block w-2 h-6 bg-[#9e2a2b] rounded-sm"></span>
+            <h1 class="text-xl sm:text-2xl font-bold font-classical tracking-wider text-[#29241e]">《世說新語》每日修煉閱讀器</h1>
+          </div>
+          <p id="mode-banner" class="text-xs sm:text-sm text-[#6b5e4f] mt-1 pl-4">細品魏晉名士風流，點讀字義完成挑戰即可獲修煉加分</p>
+        </div>
+
+        <!-- 兩個指定指標 -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:justify-end">
+          <div class="px-3.5 py-2 rounded-xl bg-[#f5efe4] border border-[#dcd0ba] text-xs sm:text-sm">
+            <span class="text-[#6b5e4f]">已讀篇數：</span>
+            <strong id="stat-read" class="text-[#29241e] font-semibold">0 / 0</strong>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-[#fdf2f2] border border-[#e5c2c2] text-xs sm:text-sm">
+            <span class="text-[#7c1f20]">今日已獲加分：</span>
+            <strong id="stat-reward" class="text-[#9e2a2b] font-semibold">0 / 2 次</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主故事書卷卡片 -->
+    <main class="scroll-card rounded-2xl p-5 sm:p-8 space-y-6">
+      <!-- 載入中狀態 -->
+      <div id="loading-state" class="py-12 text-center text-[#6b5e4f]">
+        <p class="font-classical text-lg">正在展開書卷⋯⋯</p>
+      </div>
+
+      <!-- 故事內容容器 -->
+      <article id="story-container" class="hidden space-y-6">
+        <!-- 分類、標題與幽默標籤 -->
+        <div class="border-b border-[#e6dcc8] pb-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="story-category" class="inline-block px-3 py-0.5 text-xs font-semibold tracking-widest rounded-full bg-[#9e2a2b] text-[#fffdf8]">德行第一</span>
+            <div id="story-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <h2 id="story-title" class="text-2xl sm:text-3xl font-bold font-classical text-[#29241e] pt-1"></h2>
+        </div>
+
+        <!-- 原文互動點讀區 -->
+        <section aria-label="古文原文" class="space-y-3">
+          <div class="flex items-center justify-between text-xs text-[#6b5e4f]">
+            <span>💡 請點擊文中<span class="mx-1 px-1.5 py-0.5 rounded bg-[#fef3c7] border-b border-[#d97706] text-[#78350f] font-medium">高亮字詞</span>查看註釋</span>
+          </div>
+
+          <div id="story-original" class="font-classical text-lg sm:text-xl leading-loose tracking-wide text-[#29241e] bg-[#faf6ee] p-5 sm:p-6 rounded-xl border border-[#e6dcc8]"></div>
+
+          <!-- 字義解釋顯示盒 -->
+          <div id="vocab-explain-box" class="rounded-xl p-4 bg-[#fffbeb] border border-[#f59e0b]/50 flex items-start gap-3 transition-all">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#d97706] text-white text-xs font-bold shrink-0 mt-0.5">註</span>
+            <div class="text-sm sm:text-base">
+              <span id="vocab-word" class="font-bold text-[#92400e] mr-2">點擊上方高亮字詞</span>
+              <span id="vocab-meaning" class="text-[#451a03]">此處將顯示該字詞於文中的精準解釋。</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 白話翻譯（預設摺疊隱藏，答題後才可展開） -->
+        <section class="border border-[#dcd0ba] rounded-xl overflow-hidden bg-[#faf6ee]/70">
+          <button id="btn-toggle-trans" type="button" disabled class="w-full px-4 py-3 flex items-center justify-between text-left text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed hover:bg-[#f2eadb]">
+            <span id="trans-btn-label" class="flex items-center gap-2 text-[#5c4f41]">
+              <span>🔒 白話翻譯（完成答題後解鎖展開）</span>
+            </span>
+            <span id="trans-chevron" class="text-xs text-[#6b5e4f]">展開 ▼</span>
+          </button>
+          <div id="trans-content" class="hidden px-5 py-4 border-t border-[#dcd0ba] bg-[#fffdf8] text-sm sm:text-base text-[#3b332b] leading-relaxed"></div>
+        </section>
+
+        <!-- 防作弊解鎖狀態列 -->
+        <section id="unlock-gate" class="rounded-xl p-4 sm:p-5 bg-[#f5efe4] border border-[#dcd0ba] space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h3 class="text-sm font-bold text-[#29241e] flex items-center gap-2">
+              <span>⏳ 修煉解鎖條件</span>
+              <span id="focus-pause-hint" class="hidden text-xs font-normal px-2 py-0.5 rounded bg-[#fee2e2] text-[#991b1b]">視窗失焦，計時已暫停</span>
+            </h3>
+            <span class="text-xs text-[#6b5e4f]">達成以下兩項條件即可開啟小練習</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div id="gate-timer-card" class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#fffdf8] border border-[#dcd0ba]">
+              <span class="text-[#5c4f41]">專注閱讀計時</span>
+              <strong id="gate-timer-text" class="text-[#9e2a2b] font-mono">剩餘 20 秒</strong>
+            </div>
+            <div id="gate-vocab-card" class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#fffdf8] border border-[#dcd0ba]">
+              <span class="text-[#5c4f41]">點讀重點註釋</span>
+              <strong id="gate-vocab-text" class="text-[#9e2a2b]">已看 0 / 2 個</strong>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <button id="btn-unlock-quiz" type="button" disabled class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all bg-[#9e2a2b] text-white hover:bg-[#7c1f20] disabled:bg-[#cfc5b4] disabled:text-[#7a6f5d] disabled:cursor-not-allowed">
+              🔒 請先完成閱讀計時與至少 2 個字詞點讀
+            </button>
+          </div>
+        </section>
+
+        <!-- 開始挑戰小練習區塊 -->
+        <section id="quiz-section" class="hidden pt-2 border-t-2 border-dashed border-[#dcd0ba] space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold font-classical text-[#29241e]">🎯 挑戰小練習（須 2 題全對通關）</h3>
+          </div>
+
+          <div id="quiz-list" class="space-y-5"></div>
+
+          <!-- 答錯提示與 8 秒冷卻反饋 -->
+          <div id="quiz-feedback" class="hidden rounded-xl p-4 text-sm border"></div>
+
+          <button id="btn-submit-quiz" type="button" class="w-full py-3 px-5 rounded-xl font-bold text-base transition-all bg-[#9e2a2b] text-white hover:bg-[#7c1f20] disabled:bg-[#cfc5b4] disabled:text-[#6e6455] disabled:cursor-not-allowed shadow-sm">
+            提交答案
+          </button>
+        </section>
+
+        <!-- 通關區：現代幽默點評 + 領取修煉獎勵 / 再看一篇 -->
+        <section id="pass-section" class="hidden pt-4 border-t-2 border-[#2d6a4f]/30 space-y-5">
+          <!-- 現代幽默點評 -->
+          <div class="rounded-xl p-5 bg-[#eef6f1] border border-[#b7dcc5] space-y-2">
+            <div class="text-xs font-bold tracking-wider uppercase text-[#2d6a4f]">✨ 過關解鎖・現代幽默點評</div>
+            <p id="story-insight" class="text-sm sm:text-base text-[#1b4332] leading-relaxed font-medium"></p>
+          </div>
+
+          <!-- 獎勵與再看一篇控制區 -->
+          <div class="rounded-xl p-5 bg-[#faf6ee] border border-[#dcd0ba] space-y-4 text-center">
+            <p id="reward-status-note" class="text-sm font-medium text-[#5c4f41]"></p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button id="btn-claim-reward" type="button" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm sm:text-base bg-[#9e2a2b] text-white hover:bg-[#7c1f20] disabled:bg-[#cfc5b4] disabled:text-[#6e6455] disabled:cursor-not-allowed transition-all shadow-sm">
+                🎁 領取修煉獎勵
+              </button>
+
+              <button id="btn-next-story" type="button" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm sm:text-base bg-[#29241e] text-[#fffdf8] hover:bg-[#423a31] transition-all shadow-sm">
+                🔥 再看一篇
+              </button>
+            </div>
+          </div>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 內建備用題庫（精煉 3 則經典《世說新語》故事）
+      const FALLBACK_STORIES = [
+        {
+          id: 'shishuo-01',
+          category: '言語第二',
+          title: '詠雪之才',
+          tags: ['#神回覆', '#文學名場面', '#東晉家庭聚會'],
+          original: '謝太傅寒雪日{{內集|家庭聚會}}，與兒女講論文義。{{俄而|不久、一會兒}}雪驟，公欣然曰：「白雪紛紛何所似？」兄子胡兒曰：「撒鹽空中{{差可擬|大略可以相比}}。」兄女曰：「未若柳絮因風起。」公大笑樂。',
+          translation: '謝安在寒冷下雪的日子召集家人聚會，和子姪輩談論詩文義理。不久雪下得又大又急，謝安高興地問：「這紛紛揚揚的白雪像什麼呢？」姪子謝朗說：「把鹽撒在空中，大略可以相比。」姪女謝道韞說：「不如說是柳絮乘風飛舞。」謝安聽了大笑，十分高興。',
+          insight: '謝朗走的是「寫實吃貨風」（空中撒鹽），謝道韞一開口直接拉滿「唯美氛圍感」（柳絮因風起），從此誕生「詠絮之才」這個千古讚美詞，堪稱家族群組最優雅的降維打擊！',
+          quiz: [
+            {
+              q: '文中「俄而雪驟」的「驟」字，結合語境與雪勢變化，最恰當的意思是什麼？',
+              options: ['急促、猛烈', '突然停止', '輕柔緩慢', '融化消散'],
+              ans: '急促、猛烈',
+              exp: '「俄而雪驟」指不久之後大雪下得又急又大，因此引發謝安提問詠雪。'
+            },
+            {
+              q: '為什麼謝道韞「未若柳絮因風起」的比喻更受後世推崇？',
+              options: [
+                '既描寫雪花輕盈飄舞的動態，又富春日詩意美感',
+                '因為柳絮比鹽巴更容易在冬天見到',
+                '因為她說話聲音比謝朗響亮',
+                '因為柳絮的顏色比鹽巴更白'
+              ],
+              ans: '既描寫雪花輕盈飄舞的動態，又富春日詩意美感',
+              exp: '撒鹽偏重下墜感，柳絮乘風則兼具輕盈姿態與靈動意境。'
+            }
+          ]
+        },
+        {
+          id: 'shishuo-02',
+          category: '方正第五',
+          title: '陳太丘與友期行',
+          tags: ['#神回覆', '#七歲嘴砲王', '#守信原則'],
+          original: '陳太丘與友{{期行|相約同行}}，期日中。過中不至，太丘{{舍去|不再等候而離開}}，去後乃至。元方時年七歲，門外戲。客問元方：「尊君在不？」答曰：「待君久不至，已去。」友人便怒曰：「非人哉！與人期行，相委而去。」元方曰：「君與家君期日中。日中不至，則是無信；對子罵父，則是無禮。」友人慚，下車{{引|拉、牽（表示親近道歉）}}之，元方入門不顧。',
+          translation: '陳寔（太丘）和朋友相約同行，約定在正午時分。過了正午朋友還沒到，陳太丘便不再等候先行離開，他走後朋友才到。陳元方當時七歲，在門外玩耍。客人問元方：「令尊在嗎？」元方回答：「等了您很久沒來，已經離開了。」朋友便生氣地說：「真不是人啊！和別人相約同行，卻丟下我走了。」元方說：「您與家父約在正午。正午不到，就是不講信用；對著孩子罵他的父親，就是沒有禮貌。」朋友感到慚愧，下車想拉元方的手示好，元方卻直接走進家門，頭也不回。',
+          insight: '遲到大王惡人先告狀，結果被七歲的陳元方用「無信＋無禮」雙重邏輯暴擊KO！最後「入門不顧」更是滿滿魏晉酷蓋風範：道歉有用的話，約定時間要來幹嘛？',
+          quiz: [
+            {
+              q: '友人怒罵「相委而去」的「委」，在文中的意思是什麼？',
+              options: ['丟下、捨棄', '委託、拜託', '委屈、難過', '推卸責任'],
+              ans: '丟下、捨棄',
+              exp: '「相委而去」指丟下同伴自己離開，與前文「太丘舍去」相呼應。'
+            },
+            {
+              q: '面對友人的指責，七歲的陳元方如何反駁對方？',
+              options: [
+                '指出對方遲到是「無信」，當著兒子罵父親是「無禮」',
+                '請父親回家親自與友人理論',
+                '解釋父親是因為有緊急公務才不得不先走',
+                '生氣地關上大門拒絕回答任何問題'
+              ],
+              ans: '指出對方遲到是「無信」，當著兒子罵父親是「無禮」',
+              exp: '元方條理分明地從「信」與「禮」兩點反駁，令友人羞愧認錯。'
+            }
+          ]
+        },
+        {
+          id: 'shishuo-03',
+          category: '雅量第六',
+          title: '東床快婿',
+          tags: ['#躺贏鼻祖', '#做自己最帥', '#王羲之'],
+          original: '郗太傅在京口，遣門生與王丞相書，求女婿。丞相語郗信：「君往東廂，{{任意|隨意挑選}}選之。」門生歸，白郗曰：「王家諸郎，亦皆可嘉，聞來覓婿，咸自{{矜持|莊重拘謹、刻意表現}}；唯有一郎，在東床上{{坦腹|袒露肚子}}食胡餅，獨若不聞。」郗公云：「正此好！」訪之，乃逸少，因嫁女與焉。',
+          translation: '太傅郗鑒在京口時，派門生送信給丞相王導，想在王家挑選女婿。王導對送信的門生說：「你到東廂房去，隨意挑選吧。」門生回去後稟告郗鑒說：「王家的年輕公子們個個都值得稱讚，聽說有人來選女婿，全都表現得莊重拘謹；只有一位公子，在東邊床榻上露著肚子吃胡餅，唯獨他像沒聽見一樣。」郗鑒說：「正是這一位最好！」一打聽，原來是王羲之（字逸少），於是就把女兒嫁給了他。',
+          insight: '別人面試精裝打扮開美顏，王羲之直接躺平露肚皮啃胡餅，結果憑藉「零偶包真性情」直接錄取豪門女婿！「東床快婿」告訴我們：有實力的人，連吃餅都自帶鬆弛感。',
+          quiz: [
+            {
+              q: '王家其他子弟聽聞有人來選婿時「咸自矜持」，其中「咸」字的意思是？',
+              options: ['全、都', '稍微', '急忙', '假裝'],
+              ans: '全、都',
+              exp: '「咸」在古文中為副詞，意為「皆、都」，與後文「唯有一郎」形成鮮明對比。'
+            },
+            {
+              q: '郗鑒最終選擇王羲之作為女婿的主要原因是什麼？',
+              options: [
+                '欣賞他自然率真、不做作的豁達氣度',
+                '因為他是王家年紀最長的子弟',
+                '因為他的書法當時已經獲得皇帝賞賜',
+                '因為王導私下特別推薦他'
+              ],
+              ans: '欣賞他自然率真、不做作的豁達氣度',
+              exp: '本則出自〈雅量〉篇，郗鑒看重王羲之不慕榮利、坦率自然的胸襟氣量。'
+            }
+          ]
+        }
+      ];
+
+      // 儲存鍵值與常數
+      const STORAGE_READ_KEY = 'shishuo_daily_read_ids_v1';
+      const STORAGE_REWARD_KEY = 'shishuo_daily_reward_v1';
+      const REQUIRED_SECONDS = 20;
+      const REQUIRED_VOCAB_CLICKS = 2;
+      const WRONG_COOLDOWN_SEC = 8;
+      const MAX_DAILY_REWARDS = 2;
+
+      // 記憶體備援狀態（防止 sandboxed iframe 禁用 localStorage 時報錯）
+      let memoryReadIds = [];
+      let memoryRewardData = { date: getTodayStr(), count: 0 };
+
+      // 應用程式狀態
+      let stories = [];
+      let currentStory = null;
+      let shuffledQuiz = [];
+      let remainingSeconds = REQUIRED_SECONDS;
+      let clickedVocabSet = new Set();
+      let quizUnlocked = false;
+      let hasAttemptedQuiz = false;
+      let quizPassed = false;
+      let rewardClaimedForCurrent = false;
+      let cooldownRemaining = 0;
+
+      let readingTimerId = null;
+      let cooldownTimerId = null;
+      let toastTimerId = null;
+      let isWindowFocused = true;
+
+      // DOM 元素快取
+      const el = {
+        statRead: document.getElementById('stat-read'),
+        statReward: document.getElementById('stat-reward'),
+        modeBanner: document.getElementById('mode-banner'),
+        loadingState: document.getElementById('loading-state'),
+        storyContainer: document.getElementById('story-container'),
+        storyCategory: document.getElementById('story-category'),
+        storyTags: document.getElementById('story-tags'),
+        storyTitle: document.getElementById('story-title'),
+        storyOriginal: document.getElementById('story-original'),
+        vocabWord: document.getElementById('vocab-word'),
+        vocabMeaning: document.getElementById('vocab-meaning'),
+        btnToggleTrans: document.getElementById('btn-toggle-trans'),
+        transBtnLabel: document.getElementById('trans-btn-label'),
+        transChevron: document.getElementById('trans-chevron'),
+        transContent: document.getElementById('trans-content'),
+        unlockGate: document.getElementById('unlock-gate'),
+        focusPauseHint: document.getElementById('focus-pause-hint'),
+        gateTimerCard: document.getElementById('gate-timer-card'),
+        gateTimerText: document.getElementById('gate-timer-text'),
+        gateVocabCard: document.getElementById('gate-vocab-card'),
+        gateVocabText: document.getElementById('gate-vocab-text'),
+        btnUnlockQuiz: document.getElementById('btn-unlock-quiz'),
+        quizSection: document.getElementById('quiz-section'),
+        quizList: document.getElementById('quiz-list'),
+        quizFeedback: document.getElementById('quiz-feedback'),
+        btnSubmitQuiz: document.getElementById('btn-submit-quiz'),
+        passSection: document.getElementById('pass-section'),
+        storyInsight: document.getElementById('story-insight'),
+        rewardStatusNote: document.getElementById('reward-status-note'),
+        btnClaimReward: document.getElementById('btn-claim-reward'),
+        btnNextStory: document.getElementById('btn-next-story'),
+        toastBox: document.getElementById('toast-box'),
+        toastText: document.getElementById('toast-text')
+      };
+
+      function getTodayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      // 安全讀寫 localStorage
+      function getReadIds() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_READ_KEY);
+          if (!raw) return memoryReadIds.slice();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memoryReadIds = parsed;
+            return parsed.slice();
+          }
+        } catch (e) {
+          // 忽略存取限制，回退記憶體
+        }
+        return memoryReadIds.slice();
+      }
+
+      function saveReadIds(ids) {
+        memoryReadIds = ids.slice();
+        try {
+          window.localStorage.setItem(STORAGE_READ_KEY, JSON.stringify(memoryReadIds));
+        } catch (e) {
+          // 忽略存取限制
+        }
+      }
+
+      function getDailyRewardCount() {
+        const today = getTodayStr();
+        try {
+          const raw = window.localStorage.getItem(STORAGE_REWARD_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.date === today && typeof parsed.count === 'number') {
+              memoryRewardData = { date: today, count: parsed.count };
+              return parsed.count;
+            }
+          }
+        } catch (e) {
+          // 忽略存取限制
+        }
+        if (memoryRewardData.date !== today) {
+          memoryRewardData = { date: today, count: 0 };
+        }
+        saveDailyRewardCount(memoryRewardData.count);
+        return memoryRewardData.count;
+      }
+
+      function saveDailyRewardCount(count) {
+        const today = getTodayStr();
+        memoryRewardData = { date: today, count: count };
+        try {
+          window.localStorage.setItem(STORAGE_REWARD_KEY, JSON.stringify(memoryRewardData));
+        } catch (e) {
+          // 忽略存取限制
+        }
+      }
+
+      // 洗牌輔助函式
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message) {
+        if (toastTimerId) clearTimeout(toastTimerId);
+        el.toastText.textContent = message;
+        el.toastBox.classList.remove('hidden');
+        el.toastBox.classList.add('toast-enter');
+        toastTimerId = setTimeout(function () {
+          el.toastBox.classList.add('hidden');
+          el.toastBox.classList.remove('toast-enter');
+        }, 3200);
+      }
+
+      // 更新頂部統計與博覽模式提示
+      function updateHeaderStats() {
+        const validIds = new Set(stories.map(function (s) { return String(s.id); }));
+        const readIds = getReadIds().filter(function (id) { return validIds.has(String(id)); });
+        const rewardCount = getDailyRewardCount();
+
+        el.statRead.textContent = readIds.length + ' / ' + stories.length;
+        el.statReward.textContent = Math.min(rewardCount, MAX_DAILY_REWARDS) + ' / ' + MAX_DAILY_REWARDS + ' 次';
+
+        if (rewardCount >= MAX_DAILY_REWARDS) {
+          el.modeBanner.textContent = '📚 今日修煉分數已達上限，進入純粹博覽模式';
+          el.modeBanner.className = 'text-xs sm:text-sm text-[#2d6a4f] font-semibold mt-1 pl-4';
+        } else {
+          const nextPts = rewardCount === 0 ? 20 : 10;
+          el.modeBanner.textContent = '細品魏晉名士風流，本篇通關可領取 +' + nextPts + ' 修煉加分';
+          el.modeBanner.className = 'text-xs sm:text-sm text-[#6b5e4f] mt-1 pl-4';
+        }
+      }
+
+      // 優先從未讀故事隨機抽取；全部讀完則清空 readIds 重新循環
+      function pickNextStory() {
+        if (!stories.length) return null;
+        let readIds = getReadIds().map(String);
+        const allIds = stories.map(function (s) { return String(s.id); });
+
+        let unread = stories.filter(function (s) {
+          return readIds.indexOf(String(s.id)) === -1;
+        });
+
+        if (unread.length === 0) {
+          saveReadIds([]);
+          readIds = [];
+          unread = stories.slice();
+          // 若題庫超過 1 篇，避免重置瞬間抽到剛讀完的同一篇
+          if (currentStory && unread.length > 1) {
+            const filtered = unread.filter(function (s) { return String(s.id) !== String(currentStory.id); });
+            if (filtered.length > 0) unread = filtered;
+          }
+          updateHeaderStats();
+        }
+
+        const randomIndex = Math.floor(Math.random() * unread.length);
+        return unread[randomIndex];
+      }
+
+      // 解析 {{字詞|解釋}} 為互動點讀按鈕
+      function renderOriginalWithVocab(rawText) {
+        el.storyOriginal.innerHTML = '';
+        let vocabIndex = 0;
+        const regex = /\{\{([^|}]+)\|([^}]+)\}\}/g;
+        let lastIdx = 0;
+        let match;
+
+        while ((match = regex.exec(rawText)) !== null) {
+          if (match.index > lastIdx) {
+            const plainChunk = rawText.slice(lastIdx, match.index);
+            el.storyOriginal.appendChild(document.createTextNode(plainChunk));
+          }
+
+          const word = match[1].trim();
+          const meaning = match[2].trim();
+          const currentKey = 'v-' + vocabIndex++;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'vocab-btn font-classical';
+          btn.textContent = word;
+          btn.setAttribute('data-vocab-key', currentKey);
+          btn.addEventListener('click', function () {
+            clickedVocabSet.add(currentKey);
+            btn.classList.add('visited');
+            el.vocabWord.textContent = '【' + word + '】';
+            el.vocabMeaning.textContent = meaning;
+            updateUnlockGateUI();
+          });
+
+          el.storyOriginal.appendChild(btn);
+          lastIdx = regex.lastIndex;
+        }
+
+        if (lastIdx < rawText.length) {
+          el.storyOriginal.appendChild(document.createTextNode(rawText.slice(lastIdx)));
+        }
+      }
+
+      // 取得當前故事總共幾個註釋標記（若某外部題庫少於 2 個標記也能安全降級）
+      function getRequiredVocabTarget() {
+        const totalVocabBtns = el.storyOriginal.querySelectorAll('.vocab-btn').length;
+        return Math.min(REQUIRED_VOCAB_CLICKS, totalVocabBtns);
+      }
+
+      // 更新防作弊計時與點讀進度條
+      function updateUnlockGateUI() {
+        const targetVocab = getRequiredVocabTarget();
+        const clickedCount = clickedVocabSet.size;
+        const timerDone = remainingSeconds <= 0;
+        const vocabDone = clickedCount >= targetVocab;
+
+        if (timerDone) {
+          el.gateTimerText.textContent = '✅ 已完成閱讀計時';
+          el.gateTimerText.className = 'text-[#2d6a4f] font-semibold';
+          el.gateTimerCard.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#eef6f1] border border-[#b7dcc5]';
+        } else {
+          el.gateTimerText.textContent = '剩餘 ' + remainingSeconds + ' 秒';
+          el.gateTimerText.className = 'text-[#9e2a2b] font-mono font-semibold';
+          el.gateTimerCard.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#fffdf8] border border-[#dcd0ba]';
+        }
+
+        if (vocabDone) {
+          el.gateVocabText.textContent = '✅ 已看 ' + clickedCount + ' / ' + targetVocab + ' 個';
+          el.gateVocabText.className = 'text-[#2d6a4f] font-semibold';
+          el.gateVocabCard.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#eef6f1] border border-[#b7dcc5]';
+        } else {
+          el.gateVocabText.textContent = '已看 ' + clickedCount + ' / ' + targetVocab + ' 個';
+          el.gateVocabText.className = 'text-[#9e2a2b] font-semibold';
+          el.gateVocabCard.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#fffdf8] border border-[#dcd0ba]';
+        }
+
+        const canUnlock = timerDone && vocabDone;
+        if (quizUnlocked) {
+          el.btnUnlockQuiz.disabled = true;
+          el.btnUnlockQuiz.textContent = '✨ 已解鎖下方挑戰小練習';
+        } else if (canUnlock) {
+          el.btnUnlockQuiz.disabled = false;
+          el.btnUnlockQuiz.textContent = '🔓 開始挑戰小練習';
+        } else {
+          el.btnUnlockQuiz.disabled = true;
+          el.btnUnlockQuiz.textContent = '🔒 請先完成閱讀計時與至少 ' + targetVocab + ' 個字詞點讀';
+        }
+      }
+
+      function isPageActive() {
+        return document.visibilityState === 'visible' && isWindowFocused;
+      }
+
+      function syncFocusHint() {
+        if (remainingSeconds > 0 && !isPageActive()) {
+          el.focusPauseHint.classList.remove('hidden');
+        } else {
+          el.focusPauseHint.classList.add('hidden');
+        }
+      }
+
+      function startReadingCountdown() {
+        if (readingTimerId) clearInterval(readingTimerId);
+        remainingSeconds = REQUIRED_SECONDS;
+        syncFocusHint();
+        updateUnlockGateUI();
+
+        readingTimerId = setInterval(function () {
+          if (!isPageActive()) {
+            syncFocusHint();
+            return;
+          }
+          el.focusPauseHint.classList.add('hidden');
+          if (remainingSeconds > 0) {
+            remainingSeconds -= 1;
+            updateUnlockGateUI();
+          }
+          if (remainingSeconds <= 0) {
+            clearInterval(readingTimerId);
+            readingTimerId = null;
+          }
+        }, 1000);
+      }
+
+      // 準備並隨機洗牌題目選項
+      function renderQuizItems() {
+        el.quizList.innerHTML = '';
+        const rawQuiz = Array.isArray(currentStory.quiz) ? currentStory.quiz.slice(0, 2) : [];
+
+        shuffledQuiz = rawQuiz.map(function (item, idx) {
+          return {
+            index: idx,
+            q: item.q,
+            options: shuffleArray(item.options || []),
+            ans: item.ans,
+            exp: item.exp || '',
+            selected: null
+          };
+        });
+
+        shuffledQuiz.forEach(function (qItem, qIdx) {
+          const block = document.createElement('div');
+          block.className = 'p-4 sm:p-5 rounded-xl bg-[#faf6ee] border border-[#dcd0ba] space-y-3';
+
+          const title = document.createElement('p');
+          title.className = 'font-bold text-[#29241e] text-sm sm:text-base';
+          title.textContent = '第 ' + (qIdx + 1) + ' 題：' + qItem.q;
+          block.appendChild(title);
+
+          const optGrid = document.createElement('div');
+          optGrid.className = 'grid grid-cols-1 gap-2.5';
+
+          qItem.options.forEach(function (optText) {
+            const optBtn = document.createElement('button');
+            optBtn.type = 'button';
+            optBtn.className = 'quiz-opt-btn w-full text-left px-4 py-2.5 rounded-lg border border-[#dcd0ba] bg-[#fffdf8] text-sm text-[#29241e] hover:border-[#8c2d19] transition-all';
+            optBtn.textContent = optText;
+
+            optBtn.addEventListener('click', function () {
+              if (quizPassed || cooldownRemaining > 0) return;
+              qItem.selected = optText;
+              const siblings = optGrid.querySelectorAll('.quiz-opt-btn');
+              siblings.forEach(function (sib) {
+                sib.className = 'quiz-opt-btn w-full text-left px-4 py-2.5 rounded-lg border border-[#dcd0ba] bg-[#fffdf8] text-sm text-[#29241e] hover:border-[#8c2d19] transition-all';
+              });
+              optBtn.className = 'quiz-opt-btn w-full text-left px-4 py-2.5 rounded-lg border-2 border-[#9e2a2b] bg-[#fdf2f2] text-sm font-semibold text-[#7c1f20] transition-all';
+            });
+
+            optGrid.appendChild(optBtn);
+          });
+
+          const expBox = document.createElement('div');
+          expBox.id = 'quiz-exp-' + qIdx;
+          expBox.className = 'hidden text-xs sm:text-sm px-3.5 py-2.5 rounded-lg bg-[#eef6f1] text-[#1b4332] border border-[#b7dcc5]';
+          block.appendChild(optGrid);
+          block.appendChild(expBox);
+
+          el.quizList.appendChild(block);
+        });
+      }
+
+      // 解鎖白話翻譯摺疊按鈕（答題後才可展開）
+      function unlockTranslationToggle() {
+        if (!hasAttemptedQuiz) {
+          hasAttemptedQuiz = true;
+          el.btnToggleTrans.disabled = false;
+          el.transBtnLabel.innerHTML = '<span>📖 白話翻譯（已解鎖，點擊展開對照）</span>';
+          el.transBtnLabel.className = 'flex items-center gap-2 text-[#9e2a2b]';
+        }
+      }
+
+      // 答錯時鎖定作答按鈕 8 秒（Cooldown）並重新洗牌選項防亂猜
+      function triggerWrongCooldown(wrongHints) {
+        if (cooldownTimerId) clearInterval(cooldownTimerId);
+        cooldownRemaining = WRONG_COOLDOWN_SEC;
+
+        el.quizFeedback.classList.remove('hidden');
+        el.quizFeedback.className = 'rounded-xl p-4 text-sm bg-[#fef2f2] border border-[#f87171] text-[#991b1b] space-y-1.5';
+
+        function updateCooldownText() {
+          el.btnSubmitQuiz.disabled = true;
+          el.btnSubmitQuiz.textContent = '⏳ 請重讀原文思考（冷卻倒數 ' + cooldownRemaining + ' 秒）';
+          el.quizFeedback.innerHTML =
+            '<div class="font-bold">⚠️ 尚未全對，請重讀原文與白話翻譯再作答！</div>' +
+            '<div>' + wrongHints.map(escapeHtml).join('<br>') + '</div>' +
+            '<div class="text-xs text-[#b91c1c] pt-1">防亂猜保護啟動中：冷卻結束後選項將重新排列（剩餘 ' + cooldownRemaining + ' 秒）。</div>';
+        }
+
+        // 鎖定期間禁止點擊選項
+        el.quizList.querySelectorAll('.quiz-opt-btn').forEach(function (b) {
+          b.disabled = true;
+          b.classList.add('opacity-60', 'cursor-not-allowed');
+        });
+
+        updateCooldownText();
+
+        cooldownTimerId = setInterval(function () {
+          cooldownRemaining -= 1;
+          if (cooldownRemaining > 0) {
+            updateCooldownText();
+          } else {
+            clearInterval(cooldownTimerId);
+            cooldownTimerId = null;
+            // 冷卻結束：重新洗牌各題選項，強迫重新閱讀選項作答
+            renderQuizItems();
+            el.btnSubmitQuiz.disabled = false;
+            el.btnSubmitQuiz.textContent = '重新提交答案';
+            el.quizFeedback.innerHTML = '<div class="font-semibold text-[#7c1f20]">🔔 冷卻結束，選項已重新洗牌，請確認後再次提交！</div>';
+          }
+        }, 1000);
+      }
+
+      // 標記當前故事為已讀
+      function markCurrentStoryAsRead() {
+        if (!currentStory) return;
+        const idStr = String(currentStory.id);
+        const readIds = getReadIds().map(String);
+        if (readIds.indexOf(idStr) === -1) {
+          readIds.push(idStr);
+          saveReadIds(readIds);
+        }
+        updateHeaderStats();
+      }
+
+      // 更新過關獎勵區按鈕與說明狀態
+      function updateRewardSectionUI() {
+        const dailyCount = getDailyRewardCount();
+
+        if (rewardClaimedForCurrent) {
+          el.btnClaimReward.disabled = true;
+          el.btnClaimReward.textContent = '✨ 本篇修煉獎勵已領取';
+          if (dailyCount >= MAX_DAILY_REWARDS) {
+            el.rewardStatusNote.textContent = '今日修煉分數已達上限，進入純粹博覽模式';
+          } else {
+            el.rewardStatusNote.textContent = '獎勵已傳送！今日還可領取 ' + (MAX_DAILY_REWARDS - dailyCount) + ' 次加分。';
+          }
+          return;
+        }
+
+        if (dailyCount >= MAX_DAILY_REWARDS) {
+          el.btnClaimReward.disabled = true;
+          el.btnClaimReward.textContent = '今日加分已滿（2 / 2）';
+          el.rewardStatusNote.textContent = '今日修煉分數已達上限，進入純粹博覽模式';
+          el.rewardStatusNote.className = 'text-sm font-bold text-[#2d6a4f]';
+        } else {
+          const pts = dailyCount === 0 ? 20 : 10;
+          el.btnClaimReward.disabled = false;
+          el.btnClaimReward.textContent = '🎁 領取修煉獎勵（+' + pts + ' 分）';
+          el.rewardStatusNote.textContent = '恭喜全對通關！這是今日第 ' + (dailyCount + 1) + ' 篇獎勵，可獲 +' + pts + ' 學業加分。';
+          el.rewardStatusNote.className = 'text-sm font-medium text-[#5c4f41]';
+        }
+      }
+
+      // 渲染單篇故事（不刷新頁面）
+      function renderStory(story) {
+        if (!story) return;
+        if (readingTimerId) clearInterval(readingTimerId);
+        if (cooldownTimerId) clearInterval(cooldownTimerId);
+
+        currentStory = story;
+        clickedVocabSet = new Set();
+        quizUnlocked = false;
+        hasAttemptedQuiz = false;
+        quizPassed = false;
+        rewardClaimedForCurrent = false;
+        cooldownRemaining = 0;
+
+        // 基本欄位
+        el.storyCategory.textContent = story.category || '世說選粹';
+        el.storyTitle.textContent = story.title || '無題';
+
+        // 幽默標籤
+        el.storyTags.innerHTML = '';
+        (story.tags || []).forEach(function (tag) {
+          const span = document.createElement('span');
+          span.className = 'px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#f3ead8] text-[#6b5e4f] border border-[#dcd0ba]';
+          span.textContent = tag.indexOf('#') === 0 ? tag : '#' + tag;
+          el.storyTags.appendChild(span);
+        });
+
+        // 原文與預設註釋盒
+        renderOriginalWithVocab(story.original || '');
+        el.vocabWord.textContent = '點擊上方高亮字詞';
+        el.vocabMeaning.textContent = '此處將顯示該字詞於文中的精準解釋。';
+
+        // 重設白話翻譯（預設摺疊隱藏，答題後才可展開）
+        el.transContent.textContent = story.translation || '';
+        el.transContent.classList.add('hidden');
+        el.btnToggleTrans.disabled = true;
+        el.transBtnLabel.innerHTML = '<span>🔒 白話翻譯（完成答題後解鎖展開）</span>';
+        el.transBtnLabel.className = 'flex items-center gap-2 text-[#5c4f41]';
+        el.transChevron.textContent = '展開 ▼';
+
+        // 重設解鎖門檻與測驗區塊
+        el.unlockGate.classList.remove('hidden');
+        el.quizSection.classList.add('hidden');
+        el.quizFeedback.classList.add('hidden');
+        el.btnSubmitQuiz.disabled = false;
+        el.btnSubmitQuiz.classList.remove('hidden');
+        el.btnSubmitQuiz.textContent = '提交答案';
+
+        // 重設過關點評與獎勵區
+        el.passSection.classList.add('hidden');
+        el.storyInsight.textContent = story.insight || '';
+
+        renderQuizItems();
+        startReadingCountdown();
+        updateHeaderStats();
+
+        el.loadingState.classList.add('hidden');
+        el.storyContainer.classList.remove('hidden');
+      }
+
+      // 事件綁定
+      el.btnToggleTrans.addEventListener('click', function () {
+        if (el.btnToggleTrans.disabled) return;
+        const isHidden = el.transContent.classList.contains('hidden');
+        if (isHidden) {
+          el.transContent.classList.remove('hidden');
+          el.transChevron.textContent = '收起 ▲';
+        } else {
+          el.transContent.classList.add('hidden');
+          el.transChevron.textContent = '展開 ▼';
+        }
+      });
+
+      el.btnUnlockQuiz.addEventListener('click', function () {
+        const targetVocab = getRequiredVocabTarget();
+        if (remainingSeconds > 0 || clickedVocabSet.size < targetVocab) return;
+        quizUnlocked = true;
+        updateUnlockGateUI();
+        el.quizSection.classList.remove('hidden');
+        el.quizSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      el.btnSubmitQuiz.addEventListener('click', function () {
+        if (quizPassed || cooldownRemaining > 0) return;
+
+        // 檢查是否 2 題皆已作答
+        const unanswered = shuffledQuiz.filter(function (q) { return q.selected === null; });
+        if (unanswered.length > 0) {
+          el.quizFeedback.classList.remove('hidden');
+          el.quizFeedback.className = 'rounded-xl p-4 text-sm bg-[#fffbeb] border border-[#f59e0b] text-[#92400e]';
+          el.quizFeedback.textContent = '請先完成全部 ' + shuffledQuiz.length + ' 題選擇題再提交！';
+          return;
+        }
+
+        // 作答後即解鎖白話翻譯供對照理解
+        unlockTranslationToggle();
+
+        const wrongHints = [];
+        shuffledQuiz.forEach(function (q, idx) {
+          if (q.selected !== q.ans) {
+            wrongHints.push('・第 ' + (idx + 1) + ' 題答錯提示：' + (q.exp || '請細讀原文前後文意推敲。'));
+          }
+        });
+
+        if (wrongHints.length > 0) {
+          triggerWrongCooldown(wrongHints);
+          return;
+        }
+
+        // 2 題全對通關！
+        quizPassed = true;
+        el.quizList.querySelectorAll('.quiz-opt-btn').forEach(function (b) {
+          b.disabled = true;
+        });
+
+        shuffledQuiz.forEach(function (q, idx) {
+          const expEl = document.getElementById('quiz-exp-' + idx);
+          if (expEl && q.exp) {
+            expEl.textContent = '✅ 解析：' + q.exp;
+            expEl.classList.remove('hidden');
+          }
+        });
+
+        el.quizFeedback.classList.remove('hidden');
+        el.quizFeedback.className = 'rounded-xl p-4 text-sm bg-[#eef6f1] border border-[#2d6a4f] text-[#1b4332] font-semibold';
+        el.quizFeedback.textContent = '🎉 恭喜兩題全對！成功通關本篇修煉，已解鎖現代點評與修煉獎勵。';
+        el.btnSubmitQuiz.classList.add('hidden');
+
+        markCurrentStoryAsRead();
+        updateRewardSectionUI();
+        el.passSection.classList.remove('hidden');
+
+        // 若今日已達上限，直接顯示再看一篇並隱藏多餘領獎期待；保留鎖定按鈕清楚說明
+        if (getDailyRewardCount() >= MAX_DAILY_REWARDS) {
+          el.btnNextStory.classList.remove('hidden');
+        } else {
+          // 未領獎前亦可看到獎勵按鈕，領獎後再凸顯再看一篇（或同時保留）
+          el.btnNextStory.classList.remove('hidden');
+        }
+
+        el.passSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      // 領取修煉獎勵（嚴格防連點 + postMessage）
+      el.btnClaimReward.addEventListener('click', function () {
+        if (rewardClaimedForCurrent || el.btnClaimReward.disabled) return;
+
+        const currentDailyCount = getDailyRewardCount();
+        if (currentDailyCount >= MAX_DAILY_REWARDS) {
+          updateRewardSectionUI();
+          return;
+        }
+
+        // 立即鎖定按鈕防止連點
+        el.btnClaimReward.disabled = true;
+        rewardClaimedForCurrent = true;
+
+        const currentPoints = currentDailyCount === 0 ? 20 : 10;
+        const newCount = currentDailyCount + 1;
+        saveDailyRewardCount(newCount);
+
+        window.parent.postMessage({
+          type: 'CLASS_PLATFORM_ADD_POINTS',
+          payload: {
+            category: 'academic',
+            points: currentPoints,
+            reason: '完成《世說新語》閱讀：' + currentStory.title
+          }
+        }, '*');
+
+        updateHeaderStats();
+        updateRewardSectionUI();
+        showToast('✨ 已成功傳送加分！（+' + currentPoints + ' 分）');
+        el.btnNextStory.classList.remove('hidden');
+      });
+
+      // 再看一篇：純 JS 動態切換，嚴禁刷新頁面
+      el.btnNextStory.addEventListener('click', function () {
+        const next = pickNextStory();
+        renderStory(next);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // 防作弊：監聽 visibilitychange 與 blur / focus
+      document.addEventListener('visibilitychange', function () {
+        syncFocusHint();
+      });
+
+      window.addEventListener('blur', function () {
+        isWindowFocused = false;
+        syncFocusHint();
+      });
+
+      window.addEventListener('focus', function () {
+        isWindowFocused = true;
+        syncFocusHint();
+      });
+
+      // 啟動載入：先嘗試 fetch('./stories.json')，失敗則使用內建 3 則經典故事
+      async function bootstrap() {
+        try {
+          const res = await fetch('./stories.json', { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            stories = data;
+          } else {
+            stories = FALLBACK_STORIES;
+          }
+        } catch (err) {
+          stories = FALLBACK_STORIES;
+        }
+
+        updateHeaderStats();
+        const firstStory = pickNextStory();
+        renderStory(firstStory);
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>
